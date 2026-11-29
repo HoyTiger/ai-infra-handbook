@@ -155,6 +155,7 @@ header.header {
 /* Starlight splash hero */
 .hero {
   position: relative;
+  overflow: clip;
   padding-block: 5.5rem 3.5rem !important;
 }
 
