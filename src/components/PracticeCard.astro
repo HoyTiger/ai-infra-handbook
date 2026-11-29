@@ -1,0 +1,23 @@
+---
+const { lessonKey, text } = Astro.props;
+---
+
+<aside class="practice-card">
+  <span>把概念变成证据</span>
+  <p>{text}</p>
+  <label>
+    <input type="checkbox" data-practice-key={lessonKey} />
+    <span>我已经完成这个练习</span>
+  </label>
+</aside>
+
+<script>
+  document.querySelectorAll("[data-practice-key]").forEach((input) => {
+    const key = input.getAttribute("data-practice-key");
+    const progress = window.InfraProgress?.get();
+    input.checked = Boolean(progress?.practice?.includes(key));
+    input.addEventListener("change", () => {
+      window.InfraProgress?.setPractice(key, input.checked);
+    });
+  });
+</script>

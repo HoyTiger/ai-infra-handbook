@@ -1,0 +1,21 @@
+---
+import course from "../data/course.json";
+
+const { lessonKey } = Astro.props;
+const separator = lessonKey.indexOf("/");
+const moduleId = lessonKey.slice(0, separator);
+const figure =
+  course.lessonFigures[lessonKey] || course.figures[moduleId];
+---
+
+{
+  figure && (
+    <figure class="atlas-figure">
+      <div class="atlas-figure-canvas" set:html={figure.svg} />
+      <figcaption>
+        <strong>{figure.number} · {figure.title}</strong>
+        <span>{figure.caption}</span>
+      </figcaption>
+    </figure>
+  )
+}

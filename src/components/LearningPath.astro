@@ -1,0 +1,31 @@
+---
+import course from "../data/course.json";
+
+const { detailed = false } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+---
+
+<ol class:list={["learning-path", { "learning-path-detailed": detailed }]}>
+  {
+    course.phases.map((phase) => (
+      <li>
+        <span class="learning-path-number">{phase.number}</span>
+        <div>
+          <strong>{phase.title}</strong>
+          <small>{phase.caption}</small>
+          <p>{phase.output}</p>
+          <div class="learning-path-links">
+            {phase.modules.map((moduleId) => {
+              const module = course.modules.find((item) => item.id === moduleId);
+              return (
+                <a href={`${base}/lessons/${module.id}/${module.lessons[0].id}/`}>
+                  {module.number} · {module.title}
+                </a>
+              );
+            })}
+          </div>
+        </div>
+      </li>
+    ))
+  }
+</ol>

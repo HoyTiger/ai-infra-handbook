@@ -1,0 +1,24 @@
+---
+title: 学习路线
+description: AI Infra 从基础、单机性能、分布式训练到推理与生产系统的完整路线。
+---
+
+import ModuleOverview from "../../components/ModuleOverview.astro";
+import LearningPath from "../../components/LearningPath.astro";
+
+AI Infra 的核心不是记住组件名，而是持续追问：**当前 workload 被算力、带宽、容量、通信还是调度限制？为了换到什么，牺牲了什么？**
+
+## 四阶段路线
+
+<LearningPath detailed />
+
+## 全部章节
+
+<ModuleOverview />
+
+## 学习建议
+
+1. 先完成系统直觉与 GPU 执行，能读 profiler 后再进入并行训练。
+2. 分布式部分先算显存与通信账，再看框架配置。
+3. 推理部分从 TTFT、TPOT、KV cache 与调度器开始。
+4. 最后用一个真实模型完成部署、压测、成本分析和复盘。

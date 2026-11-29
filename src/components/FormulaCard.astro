@@ -1,0 +1,9 @@
+---
+const { label, expression, note } = Astro.props;
+---
+
+<div class="formula-card">
+  <span>{label}</span>
+  <code>{expression}</code>
+  <p>{note}</p>
+</div>

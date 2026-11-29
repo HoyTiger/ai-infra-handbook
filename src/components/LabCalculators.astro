@@ -1,0 +1,238 @@
+<div class="lab-shell" data-lab-shell>
+  <div class="lab-tabs" role="tablist" aria-label="选择实验">
+    <button type="button" class="is-active" data-lab-tab="roofline">Roofline</button>
+    <button type="button" data-lab-tab="kv">KV Cache</button>
+    <button type="button" data-lab-tab="memory">Training Memory</button>
+  </div>
+
+  <section class="lab-panel" data-lab-panel="roofline">
+    <div class="lab-controls">
+      <h2>计算受限还是带宽受限？</h2>
+      <label>
+        <span>峰值算力 <output data-roof-compute-out>312 TFLOP/s</output></span>
+        <input type="range" min="40" max="1000" value="312" data-roof-compute />
+      </label>
+      <label>
+        <span>HBM 带宽 <output data-roof-bandwidth-out>2.0 TB/s</output></span>
+        <input type="range" min="0.5" max="8" step="0.1" value="2" data-roof-bandwidth />
+      </label>
+      <label>
+        <span>workload 算术强度 <output data-roof-intensity-out>40 FLOP/B</output></span>
+        <input type="range" min="1" max="1000" value="40" data-roof-intensity />
+      </label>
+      <div class="lab-answer">
+        <span data-roof-status>BANDWIDTH-BOUND</span>
+        <strong data-roof-result>80.0</strong>
+        <small>TFLOP/s 理论上界</small>
+      </div>
+    </div>
+    <div class="lab-chart">
+      <svg viewBox="0 0 620 360" role="img" aria-label="Roofline 性能模型">
+        <defs>
+          <pattern id="lab-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M40 0H0V40" fill="none" stroke="currentColor" stroke-opacity=".1" />
+          </pattern>
+        </defs>
+        <rect width="620" height="360" fill="url(#lab-grid)" />
+        <path d="M60 310H590M60 310V30" fill="none" stroke="currentColor" stroke-opacity=".5" />
+        <path data-roof-path d="" fill="none" stroke="#007aff" stroke-width="3" />
+        <line data-roof-ridge x1="0" y1="30" x2="0" y2="310" stroke="#f97316" stroke-dasharray="5 5" />
+        <circle data-roof-point cx="0" cy="0" r="7" fill="#f97316" stroke="#fff" stroke-width="2" />
+        <text x="250" y="344" fill="currentColor" opacity=".65" font-size="12">
+          arithmetic intensity →
+        </text>
+        <text x="18" y="175" fill="currentColor" opacity=".65" font-size="12" transform="rotate(-90 18 175)">
+          performance →
+        </text>
+      </svg>
+    </div>
+  </section>
+
+  <section class="lab-panel" data-lab-panel="kv" hidden>
+    <div class="lab-controls">
+      <h2>KV Cache 会吃掉多少显存？</h2>
+      <label>
+        <span>层数 <output data-kv-layers-out>32</output></span>
+        <input type="range" min="8" max="96" value="32" data-kv-layers />
+      </label>
+      <label>
+        <span>KV heads <output data-kv-heads-out>8</output></span>
+        <input type="range" min="1" max="64" value="8" data-kv-heads />
+      </label>
+      <label>
+        <span>上下文 tokens <output data-kv-context-out>8192</output></span>
+        <input type="range" min="1024" max="32768" step="1024" value="8192" data-kv-context />
+      </label>
+      <label>
+        <span>并发序列 <output data-kv-batch-out>32</output></span>
+        <input type="range" min="1" max="128" value="32" data-kv-batch />
+      </label>
+      <div class="lab-answer">
+        <span>BF16 · HEAD DIM 128</span>
+        <strong data-kv-result>4.00</strong>
+        <small>GiB</small>
+      </div>
+    </div>
+    <div class="lab-formula">
+      <span>计算式</span>
+      <code>2 · L · Hkv · Dh · S · B · bytes</code>
+      <p>先用 GQA / MQA 降低 KV heads，再通过分页、量化和调度提高可接纳并发。</p>
+      <div class="kv-blocks" data-kv-blocks></div>
+    </div>
+  </section>
+
+  <section class="lab-panel" data-lab-panel="memory" hidden>
+    <div class="lab-controls">
+      <h2>训练状态还放得下吗？</h2>
+      <label>
+        <span>参数量 <output data-memory-params-out>7.0 B</output></span>
+        <input type="range" min="0.1" max="70" step="0.1" value="7" data-memory-params />
+      </label>
+      <label>
+        <span>分片数 <output data-memory-shards-out>8 GPU</output></span>
+        <input type="range" min="1" max="128" value="8" data-memory-shards />
+      </label>
+      <div class="lab-choice">
+        <button type="button" class="is-active" data-optimizer="adam">Adam · 16 B/param</button>
+        <button type="button" data-optimizer="sgd">SGD · 8 B/param</button>
+      </div>
+      <div class="lab-answer">
+        <span>每卡训练状态</span>
+        <strong data-memory-result>14.0</strong>
+        <small>GiB</small>
+      </div>
+    </div>
+    <div class="lab-formula">
+      <span>训练状态组成</span>
+      <div class="memory-row"><b>BF16 参数</b><i><em data-memory-weight-bar></em></i><small data-memory-weight>14.0 GiB</small></div>
+      <div class="memory-row"><b>BF16 梯度</b><i><em data-memory-grad-bar></em></i><small data-memory-grad>14.0 GiB</small></div>
+      <div class="memory-row"><b>FP32 Master + Optimizer</b><i><em data-memory-opt-bar></em></i><small data-memory-opt>84.0 GiB</small></div>
+      <p data-memory-note></p>
+    </div>
+  </section>
+</div>
+
+<script>
+  const root = document.querySelector("[data-lab-shell]");
+
+  if (root) {
+    const tabs = [...root.querySelectorAll("[data-lab-tab]")];
+    const panels = [...root.querySelectorAll("[data-lab-panel]")];
+    tabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        const active = tab.getAttribute("data-lab-tab");
+        tabs.forEach((item) => item.classList.toggle("is-active", item === tab));
+        panels.forEach((panel) => {
+          panel.hidden = panel.getAttribute("data-lab-panel") !== active;
+        });
+      });
+    });
+
+    const $ = (selector) => root.querySelector(selector);
+    const value = (selector) => Number($(selector).value);
+    const setText = (selector, value) => {
+      const node = $(selector);
+      if (node) node.textContent = value;
+    };
+
+    function updateRoofline() {
+      const compute = value("[data-roof-compute]");
+      const bandwidth = value("[data-roof-bandwidth]");
+      const intensity = value("[data-roof-intensity]");
+      const ridge = compute / bandwidth;
+      const performance = Math.min(compute, intensity * bandwidth);
+      const memoryBound = intensity < ridge;
+      setText("[data-roof-compute-out]", `${compute} TFLOP/s`);
+      setText("[data-roof-bandwidth-out]", `${bandwidth.toFixed(1)} TB/s`);
+      setText("[data-roof-intensity-out]", `${intensity} FLOP/B`);
+      setText("[data-roof-result]", performance.toFixed(1));
+      setText("[data-roof-status]", memoryBound ? "BANDWIDTH-BOUND" : "COMPUTE-BOUND");
+
+      const x = (v) => 60 + (Math.log10(Math.max(1, Math.min(1000, v))) / 3) * 530;
+      const y = (v) => 310 - (v / compute) * 280;
+      const points = Array.from({ length: 61 }, (_, index) => {
+        const v = 10 ** (index / 20);
+        return `${x(v)},${y(Math.min(compute, v * bandwidth))}`;
+      }).join(" ");
+      $("[data-roof-path]").setAttribute("d", `M${points.replaceAll(" ", " L")}`);
+      const ridgeLine = $("[data-roof-ridge]");
+      ridgeLine.setAttribute("x1", x(ridge));
+      ridgeLine.setAttribute("x2", x(ridge));
+      const point = $("[data-roof-point]");
+      point.setAttribute("cx", x(intensity));
+      point.setAttribute("cy", y(performance));
+    }
+
+    function updateKv() {
+      const layers = value("[data-kv-layers]");
+      const heads = value("[data-kv-heads]");
+      const context = value("[data-kv-context]");
+      const batch = value("[data-kv-batch]");
+      const bytes = 2 * layers * heads * 128 * context * batch * 2;
+      const gib = bytes / 1024 ** 3;
+      setText("[data-kv-layers-out]", layers);
+      setText("[data-kv-heads-out]", heads);
+      setText("[data-kv-context-out]", context);
+      setText("[data-kv-batch-out]", batch);
+      setText("[data-kv-result]", gib.toFixed(2));
+      const blocks = $("[data-kv-blocks]");
+      const used = Math.max(4, Math.min(64, Math.round(Math.log1p(gib) * 14)));
+      if (blocks.children.length !== 64) {
+        blocks.innerHTML = Array.from({ length: 64 }, () => "<i></i>").join("");
+      }
+      [...blocks.children].forEach((block, index) => {
+        block.classList.toggle("is-used", index < used);
+      });
+    }
+
+    let optimizer = 16;
+    function updateMemory() {
+      const params = value("[data-memory-params]");
+      const shards = value("[data-memory-shards]");
+      const gib = 1024 ** 3;
+      const weight = (params * 1e9 * 2) / shards / gib;
+      const grad = weight;
+      const opt = (params * 1e9 * (optimizer - 4)) / shards / gib;
+      const total = weight + grad + opt;
+      setText("[data-memory-params-out]", `${params.toFixed(1)} B`);
+      setText("[data-memory-shards-out]", `${shards} GPU`);
+      setText("[data-memory-result]", total.toFixed(1));
+      setText("[data-memory-weight]", `${weight.toFixed(1)} GiB`);
+      setText("[data-memory-grad]", `${grad.toFixed(1)} GiB`);
+      setText("[data-memory-opt]", `${opt.toFixed(1)} GiB`);
+      const max = Math.max(weight, grad, opt);
+      $("[data-memory-weight-bar]").style.width = `${(weight / max) * 100}%`;
+      $("[data-memory-grad-bar]").style.width = `${(grad / max) * 100}%`;
+      $("[data-memory-opt-bar]").style.width = `${(opt / max) * 100}%`;
+      setText(
+        "[data-memory-note]",
+        total > 80
+          ? "仅训练状态已经超过 80 GiB，需要更多分片、offload 或更细粒度并行。"
+          : `80 GiB GPU 粗估余量 ${(80 - total).toFixed(1)} GiB，尚未包含激活与通信 workspace。`,
+      );
+    }
+
+    root.querySelectorAll("[data-roof-compute], [data-roof-bandwidth], [data-roof-intensity]").forEach((input) => {
+      input.addEventListener("input", updateRoofline);
+    });
+    root.querySelectorAll("[data-kv-layers], [data-kv-heads], [data-kv-context], [data-kv-batch]").forEach((input) => {
+      input.addEventListener("input", updateKv);
+    });
+    root.querySelectorAll("[data-memory-params], [data-memory-shards]").forEach((input) => {
+      input.addEventListener("input", updateMemory);
+    });
+    root.querySelectorAll("[data-optimizer]").forEach((button) => {
+      button.addEventListener("click", () => {
+        optimizer = button.getAttribute("data-optimizer") === "adam" ? 16 : 8;
+        root.querySelectorAll("[data-optimizer]").forEach((item) => {
+          item.classList.toggle("is-active", item === button);
+        });
+        updateMemory();
+      });
+    });
+
+    updateRoofline();
+    updateKv();
+    updateMemory();
+  }
+</script>

@@ -1,0 +1,17 @@
+---
+import course from "../data/course.json";
+
+const { moduleNumber, moduleTitle, lessonNumber, time, lessonKey } =
+  Astro.props;
+const allLessons = course.modules.flatMap((module) =>
+  module.lessons.map((lesson) => `${module.id}/${lesson.id}`),
+);
+const overallIndex = allLessons.indexOf(lessonKey) + 1;
+---
+
+<div class="lesson-meta">
+  <span>第 {moduleNumber} 章 · {moduleTitle}</span>
+  <span>第 {lessonNumber} 节</span>
+  <span>{time} 分钟</span>
+  <span>第 {overallIndex} / {allLessons.length} 课</span>
+</div>

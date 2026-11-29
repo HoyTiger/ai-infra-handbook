@@ -1,0 +1,43 @@
+---
+const { lessonKey, moduleTitle } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const path = `${base}/lessons/${lessonKey}/`;
+---
+
+<div class="lesson-complete-card" data-complete-root data-lesson-path={path}>
+  <div>
+    <span>完成这一节</span>
+    <p>完成后会同步到全书侧栏，数据只保存在当前浏览器。</p>
+  </div>
+  <button type="button" data-complete-button>
+    <span data-complete-icon>○</span>
+    <span data-complete-label>标记本课完成</span>
+  </button>
+</div>
+
+<div class="lesson-next-hint">
+  下一节会继续深入 {moduleTitle}，建议先完成左侧自测再前进。
+</div>
+
+<script>
+  document.querySelectorAll("[data-complete-root]").forEach((root) => {
+    const path = root.getAttribute("data-lesson-path");
+    const button = root.querySelector("[data-complete-button]");
+    const icon = root.querySelector("[data-complete-icon]");
+    const label = root.querySelector("[data-complete-label]");
+
+    const render = () => {
+      const done = window.InfraProgress?.get().completed.includes(path);
+      button?.classList.toggle("is-complete", Boolean(done));
+      if (icon) icon.textContent = done ? "✓" : "○";
+      if (label) label.textContent = done ? "已完成 · 点击撤销" : "标记本课完成";
+    };
+
+    button?.addEventListener("click", () => {
+      window.InfraProgress?.toggleLesson(path);
+      render();
+    });
+    window.addEventListener("infra-progress", render);
+    render();
+  });
+</script>

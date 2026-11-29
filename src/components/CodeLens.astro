@@ -1,0 +1,26 @@
+---
+import course from "../data/course.json";
+
+const { lessonKey } = Astro.props;
+const lens = course.codeLenses[lessonKey];
+---
+
+{
+  lens ? (
+    <div class="code-lens">
+      <div class="code-lens-head">
+        <span>{lens.label}</span>
+        <a href={`https://github.com/${lens.repo}`} target="_blank" rel="noreferrer">
+          {lens.repo} · {lens.path} ↗
+        </a>
+      </div>
+      <h3>{lens.title}</h3>
+      <pre><code>{lens.code}</code></pre>
+      <p>{lens.note}</p>
+    </div>
+  ) : (
+    <div class="source-empty">
+      本节重点是建立系统模型。请结合下方项目目录与练习，把一个结论还原成可测量实验。
+    </div>
+  )
+}

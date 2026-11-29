@@ -1,0 +1,20 @@
+{
+  "name": "ai-infra-atlas",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "node scripts/generate-course.mjs",
+    "dev": "npm run generate && astro dev",
+    "build": "npm run generate && astro build",
+    "build:pages": "node scripts/build-pages.mjs",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "0.36.0",
+    "astro": "5.18.2",
+    "katex": "0.16.22",
+    "rehype-katex": "7.0.1",
+    "remark-math": "6.0.0"
+  }
+}

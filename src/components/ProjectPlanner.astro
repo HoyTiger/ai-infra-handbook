@@ -1,0 +1,60 @@
+---
+import course from "../data/course.json";
+const totalTasks = course.projects.reduce((sum, project) => sum + project.tasks.length, 0);
+---
+
+<div class="project-head">
+  <span>3 个递进项目</span>
+  <strong data-project-total>0 / {totalTasks}</strong>
+</div>
+
+<div class="project-grid">
+  {
+    course.projects.map((project) => (
+      <article class="project-card">
+        <div class="project-card-head">
+          <span>{project.index}</span>
+          <small>{project.level}</small>
+        </div>
+        <h2>{project.title}</h2>
+        <p>{project.description}</p>
+        <div class="project-deliverable">
+          <span>交付物</span>
+          {project.deliverable}
+        </div>
+        <ul>
+          {project.tasks.map((task, index) => {
+            const key = `${project.id}:${index}`;
+            return (
+              <li>
+                <label>
+                  <input type="checkbox" data-project-key={key} />
+                  <span>{task}</span>
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+      </article>
+    ))
+  }
+</div>
+
+<script>
+  const total = document.querySelector("[data-project-total]");
+  const checkboxes = [...document.querySelectorAll("[data-project-key]")];
+  const render = () => {
+    const count = checkboxes.filter((box) => box.checked).length;
+    if (total) total.textContent = `${count} / ${checkboxes.length}`;
+  };
+  checkboxes.forEach((box) => {
+    const key = box.getAttribute("data-project-key");
+    const progress = window.InfraProgress?.get();
+    box.checked = Boolean(progress?.projects?.includes(key));
+    box.addEventListener("change", () => {
+      window.InfraProgress?.toggleProject(key, box.checked);
+      render();
+    });
+  });
+  render();
+</script>

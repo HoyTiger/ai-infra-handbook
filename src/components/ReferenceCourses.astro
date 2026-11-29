@@ -1,0 +1,36 @@
+---
+import course from "../data/course.json";
+---
+
+<aside class="reference-callout">
+  <strong>主要中文路线：AIInfraGuide</strong>
+  <p>
+    本手册参考其“前置知识 → CUDA / 算子 → 分布式训练 → 推理优化”的知识结构，
+    并把关键主题重写为独立课程。原站适合继续查阅文章和面试题，本项目负责提供连贯的一站式学习路径。
+  </p>
+</aside>
+
+<div class="course-reference-grid">
+  {
+    course.referenceGuides.map((guide, index) => (
+      <article class:list={["course-reference-card", { featured: index === 0 }]}>
+        <div class="course-reference-meta">
+          <span>{String(index + 1).padStart(2, "0")}</span>
+          <span>{guide.category}</span>
+          <span>{guide.language} · {guide.level}</span>
+        </div>
+        <h2>{guide.title}</h2>
+        <small>{guide.provider}</small>
+        <p>{guide.focus}</p>
+        <div>
+          <span>在本手册中的作用</span>
+          {guide.useIt}
+        </div>
+        <footer>
+          <span>{guide.corresponding}</span>
+          <a href={guide.url} target="_blank" rel="noreferrer">原课程 ↗</a>
+        </footer>
+      </article>
+    ))
+  }
+</div>

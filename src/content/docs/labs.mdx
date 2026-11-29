@@ -1,0 +1,16 @@
+---
+title: 交互实验
+description: Roofline、KV Cache 和训练状态显存计算器。
+---
+
+import LabCalculators from "../../components/LabCalculators.astro";
+
+先算数量级，再做 profiler。所有输入和结果都在浏览器本地计算。
+
+<LabCalculators />
+
+## 怎么使用
+
+- Roofline：判断一个 kernel 更受算力还是 HBM 带宽约束。
+- KV Cache：评估上下文长度与并发如何吞掉显存。
+- Training State：估算参数、梯度与优化器状态的最低占用。

@@ -1,0 +1,27 @@
+---
+import course from "../data/course.json";
+
+const { lessonKey } = Astro.props;
+const related = course.githubProjects.filter((project) =>
+  project.lessons.includes(lessonKey),
+);
+---
+
+<div class="source-strip">
+  <span class="source-strip-label">内容参考</span>
+  <a
+    class="source-guide"
+    href="https://caomaolufei.github.io/AIInfraGuide/"
+    target="_blank"
+    rel="noreferrer"
+  >
+    AIInfraGuide ↗
+  </a>
+  {
+    related.slice(0, 4).map((project) => (
+      <a href={`https://github.com/${project.repo}`} target="_blank" rel="noreferrer">
+        {project.title} ↗
+      </a>
+    ))
+  }
+</div>

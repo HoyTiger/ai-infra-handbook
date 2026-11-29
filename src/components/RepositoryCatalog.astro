@@ -1,0 +1,71 @@
+---
+import course from "../data/course.json";
+const categories = ["全部", ...new Set(course.githubProjects.map((project) => project.category))];
+const cleanText = (value) => value.replaceAll(String.fromCharCode(96), "");
+---
+
+<div class="repo-catalog" data-repo-catalog>
+  <div class="repo-filter-row">
+    <div class="repo-filters">
+      {
+        categories.map((category, index) => (
+          <button
+            type="button"
+            class:list={{ "is-active": index === 0 }}
+            data-repo-filter={category}
+          >
+            {category}
+          </button>
+        ))
+      }
+    </div>
+    <span>{course.githubProjects.length} repos · snapshot {course.githubSnapshotDate}</span>
+  </div>
+  <div class="repo-catalog-grid">
+    {
+      course.githubProjects.map((project) => (
+        <a
+          class="repo-catalog-card"
+          href={`https://github.com/${project.repo}`}
+          target="_blank"
+          rel="noreferrer"
+          data-repo-category={project.category}
+        >
+          <div class="repo-catalog-top">
+            <span>{project.category}</span>
+            <span>★ {project.starsLabel}</span>
+          </div>
+          <h2>{project.title}</h2>
+          <small>{project.repo}</small>
+          <p>{project.why}</p>
+          <div class="repo-catalog-read">
+            <span>从这里开始</span>
+            {cleanText(project.readNext)}
+          </div>
+          <div class="repo-catalog-tags">
+            {project.tags.map((tag) => <span>{tag}</span>)}
+          </div>
+        </a>
+      ))
+    }
+  </div>
+</div>
+
+<script>
+  const catalog = document.querySelector("[data-repo-catalog]");
+  if (catalog) {
+    const buttons = [...catalog.querySelectorAll("[data-repo-filter]")];
+    const cards = [...catalog.querySelectorAll("[data-repo-category]")];
+    buttons.forEach((button) => {
+      button.addEventListener("click", () => {
+        const filter = button.getAttribute("data-repo-filter");
+        buttons.forEach((item) => item.classList.toggle("is-active", item === button));
+        cards.forEach((card) => {
+          card.hidden =
+            filter !== "全部" &&
+            card.getAttribute("data-repo-category") !== filter;
+        });
+      });
+    });
+  }
+</script>

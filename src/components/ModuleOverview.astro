@@ -1,0 +1,31 @@
+---
+import course from "../data/course.json";
+
+const modules = course.modules;
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+---
+
+<div class="module-overview">
+  {
+    modules.map((module) => (
+      <article class="module-overview-card" style={`--chapter-color:${module.color}`}>
+        <div class="module-overview-head">
+          <span class="module-overview-number">{module.number}</span>
+          <span class="module-overview-count">{module.lessons.length} LESSONS</span>
+        </div>
+        <h3>{module.title}</h3>
+        <p>{module.description}</p>
+        <ul>
+          {module.lessons.slice(0, 3).map((lesson) => (
+            <li>
+              <a href={`${base}/lessons/${module.id}/${lesson.id}/`}>{lesson.title}</a>
+            </li>
+          ))}
+        </ul>
+        <a class="module-overview-link" href={`${base}/lessons/${module.id}/${module.lessons[0].id}/`}>
+          开始本章 <span>→</span>
+        </a>
+      </article>
+    ))
+  }
+</div>

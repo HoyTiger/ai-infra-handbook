@@ -1,0 +1,54 @@
+---
+import course from "../data/course.json";
+
+const { lessonKey } = Astro.props;
+const separator = lessonKey.indexOf("/");
+const moduleId = lessonKey.slice(0, separator);
+const lessonId = lessonKey.slice(separator + 1);
+const module = course.modules.find((item) => item.id === moduleId);
+const lesson = module.lessons.find((item) => item.id === lessonId);
+const quiz = lesson.quiz;
+---
+
+<div class="lesson-quiz" data-lesson-quiz data-answer={quiz.answer}>
+  <h3>{quiz.question}</h3>
+  <div class="lesson-quiz-options">
+    {
+      quiz.options.map((option, index) => (
+        <button type="button" data-quiz-option={index}>
+          <span>{String.fromCharCode(65 + index)}</span>
+          <span>{option}</span>
+          <span class="quiz-mark" aria-hidden="true"></span>
+        </button>
+      ))
+    }
+  </div>
+  <p class="quiz-feedback" hidden>{quiz.explain}</p>
+</div>
+
+<script>
+  document.querySelectorAll("[data-lesson-quiz]").forEach((quiz) => {
+    const answer = Number(quiz.getAttribute("data-answer"));
+    const options = [...quiz.querySelectorAll("[data-quiz-option]")];
+    const feedback = quiz.querySelector(".quiz-feedback");
+    options.forEach((option) => {
+      option.addEventListener("click", () => {
+        if (options.some((item) => item.disabled)) return;
+        const selected = Number(option.getAttribute("data-quiz-option"));
+        options.forEach((item, index) => {
+          item.disabled = true;
+          if (index === answer) item.classList.add("is-correct");
+          if (index === selected && selected !== answer) {
+            item.classList.add("is-wrong");
+            item.querySelector(".quiz-mark").textContent = "×";
+          }
+        });
+        feedback.hidden = false;
+        feedback.textContent =
+          selected === answer
+            ? `判断正确。${feedback.textContent}`
+            : `正确答案是 ${String.fromCharCode(65 + answer)}。${feedback.textContent}`;
+      });
+    });
+  });
+</script>
