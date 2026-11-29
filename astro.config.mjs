@@ -27,6 +27,7 @@ const assetBase = base ?? "";
 export default defineConfig({
   site,
   base,
+  outDir: process.env.OUT_DIR || "dist",
   integrations: [
     starlight({
       title: "AI Infra 学习手册",
