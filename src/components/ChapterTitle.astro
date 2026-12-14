@@ -12,8 +12,8 @@ const chapter=chapters[index];
     <div class="chapter-tools">
       <a href={base+"/roadmap/#"+chapter.part.id}>第 {chapter.part.number} 篇 · {chapter.part.title}</a>
       <div>
-        <button data-font title="切换正文字号" aria-pressed="false" aria-label="放大正文">Aa</button>
-        <button data-focus title="切换专注阅读模式" aria-pressed="false"><Icon name="open-book" size="16" /><span>专注阅读</span></button>
+        <button disabled data-font title="切换正文字号" aria-pressed="false" aria-label="放大正文">Aa</button>
+        <button disabled data-focus title="切换专注阅读模式" aria-pressed="false"><Icon name="open-book" size="16" /><span>专注阅读</span></button>
       </div>
     </div>
     <h1 id="_top">{entry.data.title}</h1>
@@ -48,6 +48,8 @@ const chapter=chapters[index];
      mode.setAttribute("aria-pressed",String(focus));
      mode.querySelector("span")!.textContent=focus?"退出专注":"专注阅读";
    };
+   size.disabled=false;
+   mode.disabled=false;
    document.addEventListener("keydown",e=>{if(e.key==="Escape" && root.classList.contains("read-focus")) mode.click()});
    const bar=head.querySelector<HTMLElement>(".reading-track div")!;
    const position=()=>bar.style.transform="scaleX("+Math.min(1,Math.max(0,scrollY/Math.max(1,root.scrollHeight-innerHeight)))+")";
