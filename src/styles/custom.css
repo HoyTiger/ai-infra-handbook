@@ -1,5 +1,16 @@
 @import "katex/dist/katex.min.css";
 
+.sl-markdown-content .katex-display {
+  max-width: 100%;
+  overflow-x: auto;
+  padding-block: 0.4rem;
+}
+
+.sl-markdown-content details > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
 :root {
   --sl-font: "Avenir Next", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   --sl-font-mono: "SFMono-Regular", "SF NS Mono", "Menlo", "Andale Mono", monospace;

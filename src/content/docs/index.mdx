@@ -3,12 +3,12 @@ title: AI Infra 学习手册
 description: 从 Transformer 到 GPU、训练、推理与生产系统的中文 AI Infra 在线手册。
 template: splash
 hero:
-  tagline: 从看懂模型，到真正理解 GPU、训练、通信、推理与服务。
+  tagline: 从入门到工程实践 · 8 篇 40 章，从一次模型调用走到生产部署。
   actions:
-    - text: 从第一课开始
+    - text: 从第一章开始
       link: lessons/foundations/systems-map/
       icon: right-arrow
-    - text: 查看学习路线
+    - text: 查看全书大纲
       link: roadmap/
       variant: minimal
 ---
@@ -18,14 +18,14 @@ import ModuleOverview from "../../components/ModuleOverview.astro";
 import LearningPath from "../../components/LearningPath.astro";
 import ReferenceStrip from "../../components/ReferenceStrip.astro";
 
-## 一本可以直接学完的 AI Infra 手册
+## 从一个 Token 开始
 
-你已经理解 Transformer。接下来要回答的是：它为什么慢、为什么放不下、为什么多卡后不线性加速，以及怎样把训练和推理真正送进生产。
+一张 H100 SXM 每秒能做近千万亿次 BF16 浮点运算。为什么给单个用户生成一个 Token，光读取 7B 模型的权重就可能花掉 4 毫秒？
 
-本手册不是链接目录。每节都包含概念解释、核心公式、章节图、GitHub 源码入口、动手练习和自测，并按照“单机执行 → 分布式训练 → 推理服务 → 生产运维”组织。
+在[第一章](lessons/foundations/systems-map/)跟着一行 PyTorch 代码走到 GPU，分别估算计算和搬运的耗时，再用批处理实验检验你的判断。
 
 <CardGrid>
-  <Card title="40 节核心课程" icon="open-book">
+  <Card title="8 篇 40 章" icon="open-book">
     从 CUDA、Reduce、RoPE 与 Attention，到 ZeRO、MoE、PagedAttention 和生产 Benchmark。
   </Card>
   <Card title="源码驱动" icon="github">
@@ -41,7 +41,9 @@ import ReferenceStrip from "../../components/ReferenceStrip.astro";
 
 <ReferenceStrip />
 
-## 章节导航
+## 分篇导读
+
+[查看全部 40 章](roadmap/)
 
 <ModuleOverview />
 

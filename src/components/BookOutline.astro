@@ -1,0 +1,39 @@
+---
+import course from "../data/course.json";
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+let index = 0;
+---
+
+<div class="book-outline">
+  {course.modules.map((part) => (
+    <section id={part.id}>
+      <h3>第 {part.number} 篇 · {part.title}</h3>
+      {part.lessons.map((lesson) => (
+        <a href={`${base}/lessons/${part.id}/${lesson.id}/`}>
+          <span>{String(++index).padStart(2, "0")}</span>
+          <div>{lesson.title}<small>{lesson.question}</small></div>
+        </a>
+      ))}
+    </section>
+  ))}
+</div>
+
+<style>
+  section { margin-block: 2rem; scroll-margin-top: 6rem; }
+  h3 { padding-bottom: .75rem; border-bottom: 2px solid var(--atlas-border); }
+  .book-outline a {
+    display: grid;
+    grid-template-columns: 2.25rem 1fr;
+    align-items: baseline;
+    padding: .85rem .25rem;
+    margin: 0;
+    text-decoration: none;
+    border-bottom: 1px solid var(--atlas-border);
+    color: var(--sl-color-white);
+    font-weight: 600;
+  }
+  .book-outline a:hover, .book-outline span { color: var(--sl-color-text-accent); }
+  .book-outline span { font: .9rem var(--sl-font-mono); }
+  .book-outline a div { margin: 0; overflow-wrap: anywhere; }
+  small { display: block; color: var(--atlas-muted); font-weight: 400; margin-top: .15rem; }
+</style>

@@ -11,7 +11,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
       <article class="module-overview-card" style={`--chapter-color:${module.color}`}>
         <div class="module-overview-head">
           <span class="module-overview-number">{module.number}</span>
-          <span class="module-overview-count">{module.lessons.length} LESSONS</span>
+          <span class="module-overview-count">{module.lessons.length} 章</span>
         </div>
         <h3>{module.title}</h3>
         <p>{module.description}</p>
@@ -23,7 +23,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
           ))}
         </ul>
         <a class="module-overview-link" href={`${base}/lessons/${module.id}/${module.lessons[0].id}/`}>
-          开始本章 <span>→</span>
+          开始本篇 <span>→</span>
         </a>
       </article>
     ))

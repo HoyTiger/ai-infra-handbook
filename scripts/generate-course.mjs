@@ -61,8 +61,10 @@ function componentImports() {
   ].join("\n");
 }
 
-function lessonPage(module, lesson, lessonIndex) {
-  const lessonKey = `${module.id}/${lesson.id}`;
+function lessonBody(lessonKey, lesson) {
+  const manuscript = resolve(sourceRoot, "chapters", `${lessonKey}.mdx`);
+  if (existsSync(manuscript)) return readFileSync(manuscript, "utf8").trim();
+
   const sections = lesson.sections
     .map(
       (section) => `
@@ -73,28 +75,9 @@ ${section.body.map((paragraph) => richText(paragraph)).join("\n\n")}
     )
     .join("");
 
-  return `---
-title: ${yamlString(lesson.title)}
-description: ${yamlString(lesson.summary)}
-tableOfContents:
-  minHeadingLevel: 2
-  maxHeadingLevel: 3
----
+  return `<LessonFigure lessonKey=${yamlString(lessonKey)} />
 
-${componentImports()}
-
-<LessonMeta
-  moduleNumber=${yamlString(module.number)}
-  moduleTitle=${yamlString(module.title)}
-  lessonNumber=${yamlString(String(lessonIndex + 1).padStart(2, "0"))}
-  time={${lesson.time}}
-  lessonKey=${yamlString(lessonKey)}
-/>
-
-<SourceStrip lessonKey=${yamlString(lessonKey)} />
-<LessonFigure lessonKey=${yamlString(lessonKey)} />
-
-## 本节目标
+## 本章目标
 
 <LearningObjectives items={${JSON.stringify(lesson.objectives)}} />
 ${sections}
@@ -118,23 +101,48 @@ ${sections}
 
 ## 动手验证
 
-<PracticeCard lessonKey=${yamlString(lessonKey)} text=${yamlString(lesson.practice)} />
+<PracticeCard lessonKey=${yamlString(lessonKey)} text=${yamlString(lesson.practice)} />`;
+
+}
+
+function lessonPage(module, lesson) {
+  const lessonKey = `${module.id}/${lesson.id}`;
+  return `---
+title: ${yamlString(lesson.title)}
+description: ${yamlString(lesson.summary)}
+tableOfContents:
+  minHeadingLevel: 2
+  maxHeadingLevel: 3
+---
+
+${componentImports()}
+
+<LessonMeta
+  moduleNumber=${yamlString(module.number)}
+  moduleTitle=${yamlString(module.title)}
+  time={${lesson.time}}
+  lessonKey=${yamlString(lessonKey)}
+/>
+
+<SourceStrip lessonKey=${yamlString(lessonKey)} />
+
+${lessonBody(lessonKey, lesson)}
 
 ## 知识自测
 
 <LessonQuiz lessonKey=${yamlString(lessonKey)} />
 
-<LessonComplete lessonKey=${yamlString(lessonKey)} moduleTitle=${yamlString(module.title)} />
+<LessonComplete lessonKey=${yamlString(lessonKey)} />
 `;
 }
 
 for (const module of data.modules) {
   const moduleDir = resolve(lessonRoot, module.id);
   mkdirSync(moduleDir, { recursive: true });
-  module.lessons.forEach((lesson, index) => {
+  module.lessons.forEach((lesson) => {
     writeFileSync(
       resolve(moduleDir, `${lesson.id}.mdx`),
-      lessonPage(module, lesson, index),
+      lessonPage(module, lesson),
     );
   });
 }

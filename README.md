@@ -24,6 +24,8 @@ npm run preview
 
 ## 内容结构
 
+完整章节正文放在 `source/chapters/<module-id>/<lesson-id>.mdx`。重新构建时会自动套用统一的章节信息、自测和进度组件。没有独立正文的章节继续从课程数据生成。请勿直接编辑自动生成的 `src/content/docs/lessons/`。
+
 - `source/data.js`：课程、项目、课程来源与 GitHub 项目元数据。
 - `source/book-content.js`：章节图、专属课程图和源码透视。
 - `scripts/generate-course.mjs`：课程页面生成器。

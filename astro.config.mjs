@@ -9,11 +9,12 @@ const course = existsSync(courseFile)
   ? JSON.parse(readFileSync(courseFile, "utf8"))
   : { modules: [] };
 
+let chapter = 0;
 const moduleSidebar = course.modules.map((module) => ({
-  label: `${module.number} · ${module.title}`,
+  label: `第 ${module.number} 篇 · ${module.title}`,
   collapsed: module.number !== "01",
   items: module.lessons.map((lesson) => ({
-    label: lesson.title,
+    label: `${String(++chapter).padStart(2, "0")} · ${lesson.title}`,
     link: `/lessons/${module.id}/${lesson.id}/`,
   })),
 }));
@@ -65,7 +66,7 @@ export default defineConfig({
           label: "开始阅读",
           items: [
             { label: "首页", link: "/" },
-            { label: "学习路线", link: "/roadmap/" },
+            { label: "全书大纲与学习路线", link: "/roadmap/" },
             { label: "交互实验", link: "/labs/" },
             { label: "项目手册", link: "/projects/" },
             { label: "参考课程", link: "/references/" },

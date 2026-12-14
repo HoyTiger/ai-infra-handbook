@@ -1,0 +1,327 @@
+## 1.1 从一个问题开始
+
+你下载了一个 70 亿参数的语言模型，用一张 H100 SXM 做推理。假设模型已经加载到 GPU，下面三行代码就能得到回答。
+
+```python
+inputs = tokenizer("什么是人工智能？", return_tensors="pt").to("cuda")
+outputs = model.generate(**inputs, max_new_tokens=100)
+print(tokenizer.decode(outputs[0], skip_special_tokens=True))
+```
+
+现在要给 100 人同时使用。产品团队希望用户在 200 毫秒内看到第一个字，后续文字流畅出现，成本还要减半。有人建议换一张算力翻倍的卡。你会怎么判断这笔钱值不值得花？
+
+先把用户等待的时间分成两段。请求到达后，服务要排队、分词、处理提示词，再采样出第一个 Token。此后，模型反复用已生成的内容预测下一个 Token。前一段决定用户多久能看到回复，后一段决定文字出现得有多快。上面的示例等全部生成完才打印，测量首个 Token 需要在采样时打点，或使用流式返回。
+
+**本章先研究第二段。** 对单个用户而言，生成下一个 Token 时，GPU 到底在忙着算，还是忙着读数据？带着这个问题，我们从模型代码走到显存，再回来讨论并发。
+
+<LessonFigure lessonKey="foundations/systems-map" />
+
+## 1.2 用 GPU 的视角看 Transformer
+
+以一个常见的解码器为例，输入 Token 先通过 Embedding 得到向量。每层先计算注意力，再经过前馈网络。两个子层都包含残差连接，最后用 LM Head 得到词表上的分数。
+
+```text
+Token IDs → Embedding → 隐藏状态 x
+                           ↓
+      ┌─ RMSNorm → QKV 投影 → RoPE → Attention → 输出投影
+      │                                           ↓
+      └────────────── 残差相加 ────────────────────┘
+                           ↓
+      ┌─ RMSNorm → 上投影和门控 → 激活 → 下投影
+      │                                  ↓
+      └────────────── 残差相加 ───────────┘
+                           ↓
+               重复多层 → 归一化 → LM Head → 采样
+```
+
+把每一块拆成硬件需要执行的操作，就可以给它们设计不同的实验。
+
+| 模型组件 | 主要操作 | 性能问题 |
+| --- | --- | --- |
+| Embedding | 按索引读取向量 | 相邻线程能否合并读取？ |
+| RMSNorm | 平方、求和、缩放 | 归约要跨多少线程同步？ |
+| QKV 和输出投影 | 矩阵乘法 | 取出的权重能用几次？ |
+| RoPE | 成对旋转向量分量 | 能否与相邻操作合并？ |
+| Attention | 点积、Softmax、加权求和 | 要读取多长的历史记录？ |
+| MLP | 矩阵乘法、激活与门控 | 矩阵形状适合 Tensor Core 吗？ |
+| 采样 | 筛选和抽取 Token | 是否需要等待 CPU？ |
+
+以投影层为例。单个请求生成一个新位置时，输入只有一行向量，乘完一整张权重矩阵只产生一行结果。若一次处理 32 行，相同的权重就有机会被重复使用。第 1.5 节会算出这个差别。
+
+## 1.3 一行 Python 如何到达 GPU
+
+```python
+y = torch.matmul(x, w)
+```
+
+假设两个输入都是同一张 NVIDIA GPU 上的二维稠密张量。沿 PyTorch 默认即时执行路径，跟踪这行代码。
+
+| 层次 | 这一步做了什么 |
+| --- | --- |
+| 模型代码 | 指定输入、权重和矩阵乘法 |
+| PyTorch 与 ATen | 根据设备、张量属性和梯度状态选择实现 |
+| 算子实现 | 对合适的形状和类型，可能调用 cuBLAS 或 cuBLASLt |
+| CUDA 运行时与驱动 | 把计算任务提交到指定的 CUDA Stream |
+| GPU | 把线程块安排到 SM，读取数据、执行指令、写回结果 |
+
+### 从源码跟一次调用
+
+打开 PyTorch v2.6.0 的 [LinearAlgebra.cpp](https://github.com/pytorch/pytorch/blob/v2.6.0/aten/src/ATen/native/LinearAlgebra.cpp)，搜索 `_matmul_impl`。找到两个输入维度都等于 2 的分支，可以看到它将工作交给 `mm` 或对应的输出版本。把左边的张量改成一维后再读分支，执行路径就变了。
+
+再看 [CUDA 的 Blas.cpp](https://github.com/pytorch/pytorch/blob/v2.6.0/aten/src/ATen/native/cuda/Blas.cpp)，搜索 `mm_out_cuda`。注意实现如何准备矩阵布局、输入尺寸和输出缓冲区。此处最值得观察的是，Python 里一次形状相似的调用，底层可能需要完全不同的数据准备工作。
+
+### 算子和 Kernel 如何对应
+
+Kernel 是提交给 GPU 执行的计算程序。一个算子可以启动多个 Kernel，编译器也可以把相邻操作合并为一个 Kernel。开启 `torch.compile` 后，TorchInductor 在条件合适时可以生成 Triton 代码或调用已有算子库。
+
+```python
+a = x + bias
+b = torch.relu(a)
+y = b * scale
+```
+
+如果三个操作独立执行，中间结果 a 和 b 需要写出供下一步读取。融合后，线程可以把中间值留在寄存器里，只写回最终的 y。
+
+```text
+分开执行   读 x → 加 → 写 a → 读 a → ReLU → 写 b → 读 b → 乘 → 写 y
+融合执行   读 x → [ 加 → ReLU → 乘 ] → 写 y
+```
+
+这里省略了 bias 和 scale 的读取。实际节省多少 HBM 流量，还取决于缓存命中和具体实现。
+
+### 为什么 CPU 的秒表会误导你
+
+很多 CUDA 操作是异步的。CPU 可以先把任务提交给 GPU，再继续执行自己的代码。同一条 Stream 中的任务按顺序执行。
+
+```text
+时间向右 →
+CPU    提交 A   提交 B   提交 C   继续工作
+GPU       [ 执行 A ][ 执行 B ][ 执行 C ]
+```
+
+如果只在 `x @ w` 前后读取 CPU 时钟，结束时 GPU 可能还没完成工作。第 1.8 节会把两个计时事件放进同一条 CUDA Stream，等结束事件完成再读取时间。
+
+### 数据在硬件上经过哪里
+
+GPU 的 SM（流式多处理器）负责调度线程束并执行指令。SM 内有寄存器、共享内存、常规算术执行单元和擅长矩阵运算的 Tensor Core。多个 SM 共享 L2 缓存，容量更大的 HBM 显存保存权重和运行时数据。
+
+一次分块矩阵乘法可以先从 HBM 经 L2 取得一小块权重，在 SM 内利用共享内存和寄存器反复使用，再把累加结果写回。**同一块权重被取进来以后，能参与多少次有效计算？** 这决定了计算单元能否持续获得数据。
+
+## 1.4 生成一个 Token 需要多久
+
+假设有一个 7B 稠密模型，权重采用 BF16，每个参数占 2 字节。提示词已处理完，只有一个短上下文请求处在逐 Token 生成阶段（Decode）。先忽略历史键值缓存、激活、采样和调度开销，并假定每步从 HBM 读一次全部权重。
+
+采用 [NVIDIA H100 SXM 的规格](https://www.nvidia.com/en-us/data-center/h100/)，取 BF16 **稠密**矩阵运算峰值约 989 TFLOP/s，HBM 带宽 3.35 TB/s。单位按十进制换算，不使用结构化稀疏加速值。
+
+### 先算数据量
+
+$$
+D = 7 \times 10^9 \times 2 = 14 \times 10^9\ \mathrm{bytes}
+$$
+
+这批权重占 14 GB，约 13.04 GiB。容量决定能不能装下，带宽决定读取这些数据至少要花多久。
+
+### 再算浮点运算量
+
+矩阵乘法中，每个参与计算的权重通常对应一次乘法和一次加法。按一次乘加计两次浮点运算，主要线性层每个 Token 的计算量近似为参数量的两倍。Embedding 查表和依赖上下文长度的注意力计算会让这个近似产生偏差。
+
+$$
+F \approx 2P = 14 \times 10^9\ \mathrm{FLOPs}
+$$
+
+取峰值算力作为分母，得到理想计算时间。
+
+$$
+T_c = \frac{14 \times 10^9}{989 \times 10^{12}}\ \mathrm{s}
+\approx 0.0142\ \mathrm{ms}
+$$
+
+### 最后算权重读取时间
+
+$$
+T_m = \frac{14\ \mathrm{GB}}{3350\ \mathrm{GB/s}}
+\approx 4.18\ \mathrm{ms}
+$$
+
+| 资源 | 理想时间 | 换算成微秒 |
+| --- | ---: | ---: |
+| BF16 矩阵计算 | 0.0142 ms | 约 14 µs |
+| HBM 权重读取 | 4.18 ms | 约 4180 µs |
+
+读取权重约需计算时间的 **295 倍**。想象两个工作同时开始，计算和读取可以完全重叠，最后仍然要等较慢的一方结束。直接把两项相加则假定二者完全串行。
+
+$$
+T_{\rm step} \geq \max(T_c,T_m)
+$$
+
+每步输出一个 Token，按上述假设得到单请求生成速度的理想上限，约为 **239 tokens/s**。这时即使将计算峰值翻倍，4.18 ms 的权重读取时间仍然不变。这类负载称为带宽受限（Memory-bound）。当计算耗时占主导时，则称为计算受限（Compute-bound）。
+
+:::caution[读数边界]
+239 tokens/s 是给定假设下的估算值。长上下文会增加 KV Cache 读取，量化会改变权重字节数，投机解码可能一步接受多个 Token。任何一个条件改变，都要重新计算。这个数字也不能用来判断首个 Token 能否在 200 ms 内返回。
+:::
+
+## 1.5 批处理为什么能提高吞吐
+
+32 个用户各等一个新 Token。如果把 32 次计算分开，每次都从 HBM 读取 14 GB 权重，合计要搬运 448 GB。把 32 行输入堆在一起，再乘同一张权重矩阵，会发生什么？
+
+```text
+单行    [ 1, 4096] × [4096, 4096] → [ 1, 4096]
+批量    [32, 4096] × [4096, 4096] → [32, 4096]
+                      同一张权重矩阵
+```
+
+计算输出从一行变成了 32 行。假如矩阵乘法能充分复用已经读入的权重，HBM 读取量就有机会远低于逐条执行的 448 GB。把浮点运算量除以经过指定存储层的数据量，就得到**算术强度**。
+
+$$
+I = \frac{F}{D} \quad (\mathrm{FLOP/byte})
+$$
+
+下表只计权重流量，每批理想地只读一次全部权重。
+
+| 批大小 | 计算量 | 权重流量 | 算术强度 |
+| ---: | ---: | ---: | ---: |
+| 1 | 14 GFLOPs | 14 GB | 1 |
+| 8 | 112 GFLOPs | 14 GB | 8 |
+| 32 | 448 GFLOPs | 14 GB | 32 |
+| 128 | 1792 GFLOPs | 14 GB | 128 |
+
+回到开头的 100 位用户。即使每次迭代都能放进 100 个请求，每人也只能在这轮拿到一个新 Token。假设一次迭代需要 20 ms，每秒有 50 轮，全服务一共输出 5000 tokens/s，每位用户仍是 50 tokens/s。**服务总吞吐和单个用户的生成速度需要分开报告。**
+
+增大批量还会占用更多 KV Cache，新请求也可能在队列中等待。试着在[交互实验](../../../labs/)里改变带宽和算术强度，观察吞吐何时不再随算术强度上升。第 9 章将推导这条 Roofline 曲线。
+
+## 1.6 训练和推理怎样使用同一张卡
+
+训练时，模型要根据损失函数更新参数。一次典型的数据并行训练迭代经过以下步骤。
+
+```text
+取样与预处理 → 前向计算 → 计算损失 → 反向传播 → 梯度同步 → 参数更新
+                                                       ↓
+                                                  定期保存状态
+```
+
+反向传播会用到前向的中间结果。为了少占显存，可以只保存部分激活，等反向传播需要时再算一次。多卡训练中，部分梯度一旦就绪就能开始通信，不必等所有层完成反向传播。
+
+推理服务会处理随时到达、长短不同的请求。处理提示词（Prefill）时可以同时计算多个输入位置，得到第一轮采样所需的分数，并缓存各层的键和值。之后每轮 Decode 复用这些 KV Cache，追加新位置，直至请求结束。
+
+```text
+请求到达 → 排队与分词 → Prefill → 采样并返回首个 Token
+                                     ↓
+                        读取缓存 → Decode → 采样
+                           ↑                 ↓
+                           └── 继续生成或结束并释放缓存
+```
+
+| 维度 | 训练 | 在线推理 |
+| --- | --- | --- |
+| 主要常驻数据 | 权重、梯度、优化器状态 | 权重、活跃请求的 KV Cache |
+| 中间数据 | 反向需要的激活 | 当轮的临时缓冲区 |
+| 时间指标 | 每步时长、训练吞吐 | 首 Token 延迟、后续 Token 间隔 |
+| 典型等待 | 数据加载、梯度通信 | 排队、缓存不足、长请求阻塞 |
+
+## 1.7 按问题阅读开源项目
+
+第一次读源码，先写下一个能追踪的输入和一个预期结果。例如，把单个请求变成 32 个请求，找出哪一层改变了输入形状，哪一层仍然使用同一份权重。
+
+| 想追踪的问题 | 可以从哪里开始 |
+| --- | --- |
+| 生成循环如何追加新 Token？ | [Transformers](https://github.com/huggingface/transformers) 的 generation 模块 |
+| 一次矩阵乘法如何分块？ | [Triton](https://github.com/triton-lang/triton) 的矩阵乘法教程和 [CUTLASS](https://github.com/NVIDIA/cutlass) 的 GEMM 示例 |
+| 如何减少注意力中间结果的读写？ | [FlashAttention](https://github.com/Dao-AILab/flash-attention) 的分块实现 |
+| 参数、梯度和计算如何跨卡拆分？ | [DeepSpeed](https://github.com/deepspeedai/DeepSpeed)、[Megatron-LM](https://github.com/NVIDIA/Megatron-LM) 与 [NCCL](https://github.com/NVIDIA/nccl) |
+| 谁来决定本轮处理哪些请求？ | [vLLM](https://github.com/vllm-project/vllm) 和 [SGLang](https://github.com/sgl-project/sglang) 的调度器 |
+| 多个服务副本怎样分配资源？ | [Ray](https://github.com/ray-project/ray) 的资源调度与 Serve |
+
+## 1.8 实验：改变批大小
+
+只需安装支持 CUDA 的 PyTorch 和一张 NVIDIA GPU。我们固定一张 4096 × 4096 的 FP16 权重矩阵，改变左侧输入行数。实验只测投影层，输入已经放在 GPU 上，不计分词、网络或模型加载。
+
+```python
+import torch
+
+if not torch.cuda.is_available():
+    raise RuntimeError("本实验需要支持 CUDA 的 PyTorch 和 NVIDIA GPU")
+
+device = "cuda"
+dtype = torch.float16
+h = 4096
+weight = torch.randn(h, h, device=device, dtype=dtype)
+print(torch.__version__, torch.cuda.get_device_name())
+
+@torch.inference_mode()
+def benchmark(batch, repeats=200):
+    x = torch.randn(batch, h, device=device, dtype=dtype)
+    y = torch.empty_like(x)
+    for _ in range(30):
+        torch.mm(x, weight, out=y)
+
+    start = torch.cuda.Event(enable_timing=True)
+    end = torch.cuda.Event(enable_timing=True)
+    start.record()
+    for _ in range(repeats):
+        torch.mm(x, weight, out=y)
+    end.record()
+    end.synchronize()
+
+    ms = start.elapsed_time(end) / repeats
+    rows_per_s = batch * 1000 / ms
+    tflops = 2 * batch * h * h / (ms * 1e9)
+    print(f"{batch:5d} {ms:10.4f} {rows_per_s:12.0f} {tflops:10.2f}")
+
+print("batch    ms/step       rows/s    TFLOP/s")
+for batch in (1, 4, 16, 32, 64, 128, 256, 512, 1024):
+    benchmark(batch)
+```
+
+预热让首次调用的初始化发生在计时区间外。预分配 y 减少循环内的分配干扰。CUDA 事件记录同一条 Stream 上的时间，包含 GPU 在两个事件之间可能出现的等待。一次实验建议重复三次，比较每种批大小的中位数。
+
+**没有 GPU 也可以练习读表。** 假设批大小为 1 时用时 0.02 ms，批大小为 32 时用时 0.08 ms。前者每秒处理 5 万行，后者 40 万行。单次调用耗时变为 4 倍，每秒处理的行数却变为 8 倍。这是演算示例，实际数值以设备输出为准。
+
+观察你的结果。批大小从 1 变到 32 时，耗时增长了几倍？每秒处理的行数何时趋于平稳？若曲线有跳变，先检查算子实现、缓存命中和提交开销，再下结论。
+
+这里的权重只有 32 MiB，部分 GPU 的 L2 缓存可以容纳整张矩阵。重复读取它和逐层遍历 14 GB 权重具有不同的缓存行为。实验中的 rows/s 不能直接当作模型的 tokens/s。
+
+## 1.9 遇到性能问题先看什么
+
+| 观察到的现象 | 接下来要验证的假设 | 可以做的对照实验 |
+| --- | --- | --- |
+| 算力接近峰值 | 计算量限制了速度 | 固定输入，比较可接受的精度 |
+| HBM 流量接近上限 | 数据重复读写过多 | 改变批大小并记录实际读写量 |
+| 长请求增多就显存不足 | KV Cache 挤占了可用空间 | 固定并发，只改变上下文长度 |
+| 多卡扩展收益很小 | 通信暴露在关键路径上 | 对照单卡和多卡的时间线 |
+| GPU 经常出现空档 | 数据供应或调度跟不上 | 用预先准备好的输入替代实时请求 |
+
+现在再回答是否要换卡。先分别记录排队、首 Token 和后续 Token 的时间，再测目标并发下的吞吐和显存峰值。假如低并发 Decode 受权重读取限制，就优先验证更高带宽、量化或批处理的收益。如果时间主要花在排队，首先应检查服务容量和调度。
+
+## 1.10 思考题与参考答案
+
+<details>
+<summary>1. 14B 稠密模型采用 BF16，带宽为 2 TB/s。每步完整读取一次权重，单请求最高能生成多快？</summary>
+
+权重大小为 28 GB。读取需要 28 ÷ 2000 = 0.014 秒，每步产生一个 Token，对应约 **71.4 tokens/s** 的理想带宽上限。
+
+</details>
+
+<details>
+<summary>2. A 卡有 1000 TFLOP/s、2 TB/s，B 卡有 500 TFLOP/s、4 TB/s，应该选哪张？</summary>
+
+显存足够且其他条件可比时，权重带宽受限的 Decode 倾向于 B。能利用矩阵计算峰值的大批量乘法倾向于 A。先确定负载特征，再比较硬件。
+
+</details>
+
+<details>
+<summary>3. 批大小增大 32 倍，耗时为什么可能只增大几倍？</summary>
+
+从显存读取的权重可以参与更多行的计算，算术强度随之上升。批量继续增大后，算力、激活读写和缓存容量都可能成为新的限制。
+
+</details>
+
+<details>
+<summary>4. nvidia-smi 显示 GPU 利用率 100%，是否已经用满算力？</summary>
+
+这个比例反映采样时段内有 Kernel 在执行的时间占比。一个长期等待数据的 Kernel 也可能让该数字很高。还需要检查实际浮点吞吐、显存带宽和执行时间线。
+
+</details>
+
+<TakeawayCard text="分析一次模型调用，先算要做多少运算、搬多少字节，再看哪些工作可以重叠。换硬件或调批量之后，用同一组请求重新测量延迟和吞吐。" />
+
+下一章将沿着 [PyTorch 的执行路径](../pytorch-stack/)追踪一次模型调用，看看张量、算子分发和显存分配怎样影响性能。

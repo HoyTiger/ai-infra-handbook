@@ -41,7 +41,7 @@ window.INFRA_DATA = {
     {
       id: "foundations",
       number: "01",
-      title: "系统直觉",
+      title: "建立系统直觉",
       english: "SYSTEM SENSE",
       phase: "看懂系统",
       weeks: "第 1–2 周",
@@ -51,6 +51,7 @@ window.INFRA_DATA = {
       lessons: [
         {
           id: "systems-map",
+          question: "一次模型调用如何从 Python 走到 GPU？",
           title: "AI Infra 全栈地图",
           time: 24,
           summary:
@@ -99,7 +100,8 @@ window.INFRA_DATA = {
         },
         {
           id: "pytorch-stack",
-          title: "PyTorch 训练栈与调试",
+          question: "一行 model(x) 如何选择算子，显存又去了哪里？",
+          title: "PyTorch 执行原理与调试",
           time: 30,
           summary:
             "把 Tensor、autograd、Module、训练循环与显存调试串起来，形成后续读 CUDA、并行和推理代码的共同语言。",
@@ -147,7 +149,8 @@ window.INFRA_DATA = {
         },
         {
           id: "workload-math",
-          title: "训练与推理的计算账",
+          question: "7B 模型的训练和推理各要多少显存？",
+          title: "大模型的计算与显存",
           time: 28,
           summary:
             "用参数量、token 数、精度和硬件效率做一阶估算，避免被“有多少张卡”这种单一指标误导。",
@@ -195,6 +198,7 @@ window.INFRA_DATA = {
         },
         {
           id: "latency-throughput",
+          question: "为什么吞吐提高了，用户却等得更久？",
           title: "延迟、吞吐与 SLO",
           time: 26,
           summary:
@@ -243,7 +247,8 @@ window.INFRA_DATA = {
         },
         {
           id: "hardware-landscape",
-          title: "GPU 与加速器硬件地图",
+          question: "如何比较 A100、H100 和 B200 的硬件规格？",
+          title: "AI 加速器硬件",
           time: 32,
           summary:
             "从 SM、Tensor Core、HBM、NVLink 到互联网络，建立“芯片内—节点内—节点间”的分层硬件观。",
@@ -294,7 +299,7 @@ window.INFRA_DATA = {
     {
       id: "gpu",
       number: "02",
-      title: "GPU 执行",
+      title: "深入 GPU 架构",
       english: "GPU EXECUTION",
       phase: "看懂系统",
       weeks: "第 2–3 周",
@@ -304,7 +309,8 @@ window.INFRA_DATA = {
       lessons: [
         {
           id: "cuda-execution",
-          title: "SIMT、Warp 与 Kernel",
+          question: "同一个 Warp 里的线程走不同分支会怎样？",
+          title: "CUDA、SIMT 与 Warp",
           time: 30,
           summary:
             "理解 grid / block / thread / warp 如何映射到 SM，以及 occupancy、分支发散和延迟隐藏在优化中的作用。",
@@ -348,7 +354,8 @@ window.INFRA_DATA = {
         },
         {
           id: "memory-hierarchy",
-          title: "内存层级与数据复用",
+          question: "数据如何在 HBM、缓存、共享内存和寄存器间移动？",
+          title: "GPU 存储层级",
           time: 32,
           summary:
             "把寄存器、shared memory、L1/L2、HBM 的速度差转化为 tile 设计，理解 coalescing 与 bank conflict。",
@@ -396,7 +403,8 @@ window.INFRA_DATA = {
         },
         {
           id: "reduction-softmax",
-          title: "Reduce、Softmax 与 Online Softmax",
+          question: "如何分块计算数值稳定的 Softmax？",
+          title: "Reduce 与 Online Softmax",
           time: 36,
           summary:
             "通过规约与 Softmax 亲手建立 GPU 优化方法：减少同步、消除分支、避免 bank conflict，并为 FlashAttention 推导 online normalizer。",
@@ -445,6 +453,7 @@ window.INFRA_DATA = {
         },
         {
           id: "roofline",
+          question: "如何判断一个算子受算力还是带宽限制？",
           title: "Roofline 性能模型",
           time: 28,
           summary:
@@ -493,7 +502,8 @@ window.INFRA_DATA = {
         },
         {
           id: "profile-first",
-          title: "第一次性能剖析",
+          question: "如何用 PyTorch Profiler 和 Nsight 定位慢操作？",
+          title: "GPU 性能分析",
           time: 26,
           summary:
             "用 Nsight Systems 和 Nsight Compute 建立从时间线到 kernel 细节的证据链，避免凭感觉调参。",
@@ -543,7 +553,7 @@ window.INFRA_DATA = {
     {
       id: "performance",
       number: "03",
-      title: "单机性能",
+      title: "单机性能优化",
       english: "KERNEL & COMPILER",
       phase: "跑得更快",
       weeks: "第 3–5 周",
@@ -553,7 +563,8 @@ window.INFRA_DATA = {
       lessons: [
         {
           id: "gemm",
-          title: "GEMM 与 Tensor Core",
+          question: "怎样切分矩阵，让读入的元素得到充分复用？",
+          title: "GEMM、分块矩阵乘法与 Tensor Core",
           time: 32,
           summary:
             "Transformer 的大部分 FLOPs 最终落到矩阵乘。理解 tile、MMA、数据精度和尾效应。",
@@ -600,7 +611,8 @@ window.INFRA_DATA = {
         },
         {
           id: "flash-attention",
-          title: "FlashAttention 与 IO 感知",
+          question: "如何避免把整张注意力矩阵写回显存？",
+          title: "FlashAttention 原理与实现",
           time: 34,
           summary:
             "不减少 Attention 的数学复杂度，却通过分块和在线 softmax 减少 HBM 读写，把注意力变快。",
@@ -647,7 +659,8 @@ window.INFRA_DATA = {
         },
         {
           id: "operator-fusion",
-          title: "算子融合与图优化",
+          question: "什么时候合并多个 Kernel 值得做？",
+          title: "算子融合、计算图与内存优化",
           time: 28,
           summary:
             "理解为什么 LayerNorm、GELU、Bias 等小算子会累积成显著开销，以及融合何时适得其反。",
@@ -694,7 +707,8 @@ window.INFRA_DATA = {
         },
         {
           id: "compilation",
-          title: "编译、Triton 与 CUDA Graph",
+          question: "编译与图重放分别减少了哪些开销？",
+          title: "Triton、TorchInductor 与 CUDA Graph",
           time: 30,
           summary:
             "了解 Dynamo、Inductor、Triton、图捕获在真实栈中的位置，以及什么时候这些工具真正有帮助。",
@@ -745,7 +759,7 @@ window.INFRA_DATA = {
     {
       id: "training",
       number: "04",
-      title: "规模训练",
+      title: "大规模模型训练",
       english: "SCALE TRAINING",
       phase: "跑得更快",
       weeks: "第 5–6 周",
@@ -755,7 +769,8 @@ window.INFRA_DATA = {
       lessons: [
         {
           id: "training-step",
-          title: "一个训练 Step 的解剖",
+          question: "一次参数更新为何还要等待数据和通信？",
+          title: "解剖一次完整的 Training Step",
           time: 26,
           summary:
             "按时间顺序拆解数据读取、前向、反向、梯度同步、优化器更新与 checkpoint，定位主要资源。",
@@ -802,6 +817,7 @@ window.INFRA_DATA = {
         },
         {
           id: "mixed-precision",
+          question: "显存紧张时，可以拿多少计算时间换空间？",
           title: "混合精度、梯度累积与激活重计算",
           time: 32,
           summary:
@@ -850,7 +866,8 @@ window.INFRA_DATA = {
         },
         {
           id: "ddp",
-          title: "DDP 与梯度同步",
+          question: "多张卡如何得到一致的梯度？",
+          title: "Data Parallel 与 PyTorch DDP",
           time: 30,
           summary:
             "理解 all-reduce、bucket、通信与反向计算重叠，知道数据并行的收益和边界。",
@@ -897,7 +914,8 @@ window.INFRA_DATA = {
         },
         {
           id: "zero-fsdp",
-          title: "ZeRO 与 FSDP 显存分片",
+          question: "切分参数、梯度和优化器状态各能节省多少显存？",
+          title: "DeepSpeed ZeRO 与 PyTorch FSDP",
           time: 34,
           summary:
             "以参数、梯度和优化器状态为主线，理解三阶段分片、all-gather 和重新分片的通信代价。",
@@ -940,7 +958,8 @@ window.INFRA_DATA = {
         },
         {
           id: "tensor-pipeline",
-          title: "张量并行、流水并行与 MoE",
+          question: "模型跨卡切分后，哪些地方需要同步？",
+          title: "张量并行、流水线并行与混合并行",
           time: 36,
           summary:
             "当单层已经放不下或计算需跨卡拆分时，如何选择 TP、PP、EP，并理解每一种并行的通信模式。",
@@ -996,7 +1015,8 @@ window.INFRA_DATA = {
       lessons: [
         {
           id: "collectives",
-          title: "集合通信原语",
+          question: "如何根据每张卡的输入和输出选择集合通信？",
+          title: "AllReduce、AllGather、ReduceScatter 与 AllToAll",
           time: 30,
           summary:
             "用 ring 和 tree 的直觉理解 all-reduce、all-gather、reduce-scatter 与 all-to-all，会估算消息大小。",
@@ -1043,7 +1063,8 @@ window.INFRA_DATA = {
         },
         {
           id: "topology",
-          title: "拓扑与 NCCL",
+          question: "为什么跨节点和节点内的传输速度差别很大？",
+          title: "PCIe、NVLink、InfiniBand、RDMA 与 NCCL",
           time: 30,
           summary:
             "把逻辑 rank 映射到真实物理链路：PCIe、NVLink、InfiniBand / RoCE，以及为什么拓扑感知能省下大量时间。",
@@ -1090,6 +1111,7 @@ window.INFRA_DATA = {
         },
         {
           id: "overlap",
+          question: "反向传播还没结束，可以先同步哪些梯度？",
           title: "通信与计算重叠",
           time: 26,
           summary:
@@ -1137,6 +1159,7 @@ window.INFRA_DATA = {
         },
         {
           id: "sequence-context-parallel",
+          question: "长序列如何跨卡计算注意力？",
           title: "序列并行与上下文并行",
           time: 34,
           summary:
@@ -1185,7 +1208,8 @@ window.INFRA_DATA = {
         },
         {
           id: "moe-parallel",
-          title: "MoE 与专家并行",
+          question: "怎样让不同专家分担相近的工作量？",
+          title: "MoE、专家并行与负载均衡",
           time: 34,
           summary:
             "理解 Router、Top-K 稀疏激活、All-to-All Dispatch / Combine，以及专家负载不均为何会拖慢整个集群。",
@@ -1233,7 +1257,8 @@ window.INFRA_DATA = {
         },
         {
           id: "fault-tolerance",
-          title: "Checkpoint 与故障恢复",
+          question: "训练中断后需要恢复哪些状态？",
+          title: "Checkpoint、故障恢复与弹性训练",
           time: 32,
           summary:
             "大训练不是一次不间断执行，而是会被硬件、软件和数据问题打断的长任务。学会设计可恢复状态。",
@@ -1283,7 +1308,7 @@ window.INFRA_DATA = {
     {
       id: "inference",
       number: "06",
-      title: "推理系统",
+      title: "大模型推理系统",
       english: "INFERENCE",
       phase: "扩到多机",
       weeks: "第 7–8 周",
@@ -1293,7 +1318,8 @@ window.INFRA_DATA = {
       lessons: [
         {
           id: "prefill-decode",
-          title: "Prefill 与 Decode 的两张脸",
+          question: "首个 Token 和后续 Token 的耗时为什么不同？",
+          title: "Prefill 与 Decode 的计算特征",
           time: 30,
           summary:
             "理解 TTFT、TPOT 和 tokens/s 分别由什么决定，以及为什么同一服务里两阶段需要不同的并行与调度。",
@@ -1336,7 +1362,8 @@ window.INFRA_DATA = {
         },
         {
           id: "kv-cache",
-          title: "KV Cache 与容量陷阱",
+          question: "上下文翻倍后，还能同时容纳多少请求？",
+          title: "KV Cache 原理、显存计算与优化",
           time: 32,
           summary:
             "用公式算清 KV cache，理解 GQA / MQA、paged attention 与 beam search 如何放大或压缩显存。",
@@ -1383,7 +1410,8 @@ window.INFRA_DATA = {
         },
         {
           id: "paged-attention",
-          title: "PagedAttention 与 Block Manager",
+          question: "如何用不连续的显存块保存连续的上下文？",
+          title: "PagedAttention 与显存管理",
           time: 36,
           summary:
             "把操作系统分页思想搬到 KV cache：逻辑块连续、物理块分散，用 Block Table、引用计数和抢占支撑高并发。",
@@ -1431,7 +1459,8 @@ window.INFRA_DATA = {
         },
         {
           id: "batching-scheduler",
-          title: "连续批处理与请求调度",
+          question: "一个请求生成结束后，下一位用户何时能加入？",
+          title: "Continuous Batching 与请求调度",
           time: 34,
           summary:
             "从静态 batch 到 continuous batching、chunked prefill 和公平队列，理解服务吞吐如何由调度器塑造。",
@@ -1479,7 +1508,8 @@ window.INFRA_DATA = {
         },
         {
           id: "pd-disaggregation",
-          title: "Prefill / Decode 解耦与 Goodput",
+          question: "何时复用公共前缀，何时拆开 Prefill 与 Decode？",
+          title: "Prefix Cache、RadixAttention 与 PD 分离",
           time: 34,
           summary:
             "当长 prompt 的 Prefill 干扰持续 Decode，把两个阶段拆到独立资源池，并重新计算 KV 传输、调度与成本。",
@@ -1489,6 +1519,13 @@ window.INFRA_DATA = {
             "估算 KV cache 传输成本与 GPU 池配比",
           ],
           sections: [
+            {
+              heading: "前缀复用与 RadixAttention",
+              body: [
+                "假设两次请求共享 2000 个系统提示词 Token，后面各有 100 个不同的 Token。若匹配的 KV 仍在缓存中且模型、适配器和位置等条件一致，第二次请求就能跳过已缓存前缀的计算。新位置仍需关注前缀，后续生成也仍要读这些 KV。",
+                "SGLang 的 RadixAttention 用基数树组织 Token 前缀。请求沿树寻找最长可复用前缀，再计算分叉后的新部分。缓存未命中时，长输入仍可能干扰其他请求的生成，这时才需要进一步考虑分块预填充或资源池拆分。",
+              ],
+            },
             {
               heading: "混合批处理的两难",
               body: [
@@ -1527,7 +1564,8 @@ window.INFRA_DATA = {
         },
         {
           id: "inference-optimizations",
-          title: "量化、推测解码与 PD 分离",
+          question: "怎样减少权重读取，或一次验证多个候选 Token？",
+          title: "模型量化与推测解码",
           time: 36,
           summary:
             "建立推理优化工具箱：改精度、改采样方式、改并行结构，以及每种方法的收益、风险和验证方式。",
@@ -1575,7 +1613,8 @@ window.INFRA_DATA = {
         },
         {
           id: "edge-inference",
-          title: "端侧推理与异构执行",
+          question: "内存和带宽有限的设备能运行多大的模型？",
+          title: "llama.cpp、端侧推理与异构计算",
           time: 30,
           summary:
             "从数据中心转向手机、PC 与嵌入式设备：显存、功耗、硬件碎片化和运行时兼容会改变整个优化目标。",
@@ -1626,7 +1665,7 @@ window.INFRA_DATA = {
     {
       id: "production",
       number: "07",
-      title: "生产运营",
+      title: "生产级 AI 系统",
       english: "SERVE & OPERATE",
       phase: "送到生产",
       weeks: "第 8–10 周",
@@ -1636,7 +1675,8 @@ window.INFRA_DATA = {
       lessons: [
         {
           id: "runtime-serving",
-          title: "推理引擎与服务边界",
+          question: "推理引擎、网关和模型服务各负责什么？",
+          title: "从推理引擎到模型服务",
           time: 28,
           summary:
             "理解模型 runtime 与业务服务的职责分界：一个管执行，一个管身份、路由、限流与协议。",
@@ -1679,7 +1719,8 @@ window.INFRA_DATA = {
         },
         {
           id: "autoscaling",
-          title: "路由、扩缩容与冷启动",
+          question: "突发流量到达时怎样减少排队和冷启动？",
+          title: "请求路由、负载均衡与弹性扩缩容",
           time: 30,
           summary:
             "GPU 扩缩容不像普通 Web 服务：模型加载慢、实例重、缓存状态有粘性。设计稳定的弹性策略。",
@@ -1726,7 +1767,8 @@ window.INFRA_DATA = {
         },
         {
           id: "observability",
-          title: "观测、SLO 与故障诊断",
+          question: "如何区分排队、计算和网络造成的长尾延迟？",
+          title: "可观测性、性能监控与故障诊断",
           time: 30,
           summary:
             "从 metrics、logs、traces 到 profiler，建立能定位请求慢点与 GPU 瓶颈的证据体系。",
@@ -1769,7 +1811,8 @@ window.INFRA_DATA = {
         },
         {
           id: "cost-capacity",
-          title: "成本、容量与单位经济学",
+          question: "如何在满足延迟目标的前提下估算服务成本？",
+          title: "GPU 成本、容量规划与每百万 Token 成本",
           time: 30,
           summary:
             "把 GPU 小时、tokens、SLO 和利用率放进同一张经济账，做能解释给产品和财务的容量规划。",
@@ -1819,7 +1862,7 @@ window.INFRA_DATA = {
     {
       id: "capstone",
       number: "08",
-      title: "生产集群与毕业项目",
+      title: "集群与工程实践",
       english: "CAPSTONE",
       phase: "送到生产",
       weeks: "第 9–10 周",
@@ -1829,7 +1872,8 @@ window.INFRA_DATA = {
       lessons: [
         {
           id: "cluster-storage",
-          title: "集群、存储与数据供给",
+          question: "怎样避免昂贵的 GPU 空等训练数据？",
+          title: "GPU 集群、分布式存储与数据加载",
           time: 30,
           summary:
             "快速 GPU 也可能被慢数据拖死。理解共享存储、数据管线、样本分片和节点本地缓存。",
@@ -1872,7 +1916,8 @@ window.INFRA_DATA = {
         },
         {
           id: "cluster-network-security",
-          title: "网络、调度与安全边界",
+          question: "多任务共享集群时如何分配 GPU 和网络资源？",
+          title: "Kubernetes、Ray、Slurm 与资源调度",
           time: 30,
           summary:
             "理解集群调度器、RDMA / InfiniBand、多租户与模型供应链风险，知道“越快”之外还要“安全可控”。",
@@ -1885,6 +1930,7 @@ window.INFRA_DATA = {
             {
               heading: "调度器如何分配 GPU",
               body: [
+                "Slurm 常用于批量训练，作业提交时声明节点、GPU 数量与时限。Kubernetes 将声明 GPU 资源的 Pod 分配到合适节点。Ray 则在已有集群中按任务或 Actor 的逻辑资源需求分配工作，可以运行在 Kubernetes 上。部署时要区分哪一层取得物理资源，哪一层在已分配资源内安排计算。",
                 "训练任务需要多个 GPU、较高网络亲和性和同时启动，因此常使用 gang scheduling 避免部分资源到位后长时间等待。拓扑感知调度能减少跨交换机通信。",
                 "多租户需要配额、优先级、隔离和抢占。公平使用 GPU 不只是分配显存，还包括网络、存储与队列容量。",
               ],
@@ -1919,7 +1965,8 @@ window.INFRA_DATA = {
         },
         {
           id: "benchmark-method",
-          title: "可复现的基准测试",
+          question: "怎样让两组吞吐和延迟数据可以公平比较？",
+          title: "如何设计可信的 Benchmark",
           time: 34,
           summary:
             "设计不被数字欺骗的 benchmark：固定 workload、做 warmup、报告分位数、保存配置并做消融。",
@@ -1967,7 +2014,8 @@ window.INFRA_DATA = {
         },
         {
           id: "graduation",
-          title: "毕业项目：从 1 到生产",
+          question: "如何从部署、压测和成本分析得到上线建议？",
+          title: "毕业项目：从零搭建大模型推理服务",
           time: 120,
           summary:
             "把课程知识收束为一个端到端项目：容量估算、部署、压测、性能剖析、成本分析与技术复盘。",
