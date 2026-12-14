@@ -1,39 +1,90 @@
 ---
+import { Icon } from "@astrojs/starlight/components";
 import course from "../data/course.json";
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
-let index = 0;
+const {outline}=Astro.props;
+let index=0;
 ---
-
 <div class="book-outline">
-  {course.modules.map((part) => (
-    <section id={part.id}>
-      <h3>第 {part.number} 篇 · {part.title}</h3>
+  <div class="index-head">
+    <h2>{outline?"全部章节":"课程目录"}<small>8 篇 · 40 章</small></h2>
+    <button data-expand><Icon name="list-format" size="17"/><span>{outline?"全部收起":"全部展开"}</span></button>
+  </div>
+  {outline && <div class="find-chapter"><Icon name="magnifier" size="20"/><input type="search" aria-label="筛选章节" placeholder="搜索章节、关键词或问题" /></div>}
+  {course.modules.map((part,i) => (
+    <details id={part.id} open={outline||!i} class="volume">
+      <summary>
+        <span class="part-no">{part.number}</span>
+        <strong>{part.title}</strong>
+        <small>{part.lessons.length} 章</small>
+        <Icon name="down-caret" size="22"/>
+      </summary>
       {part.lessons.map((lesson) => (
-        <a href={`${base}/lessons/${part.id}/${lesson.id}/`}>
-          <span>{String(++index).padStart(2, "0")}</span>
+        <a href={base+"/lessons/"+part.id+"/"+lesson.id+"/"} data-title={lesson.title} data-order={String(++index).padStart(2,"0")}>
+          <span class="serial">{String(index).padStart(2,"0")}</span>
           <div>{lesson.title}<small>{lesson.question}</small></div>
+          <time>{lesson.time} 分钟</time><Icon name="right-arrow" size="18"/>
         </a>
       ))}
-    </section>
+    </details>
   ))}
+  <p data-empty hidden role="status">没有匹配的章节，请换个关键词。</p>
 </div>
-
-<style>
-  section { margin-block: 2rem; scroll-margin-top: 6rem; }
-  h3 { padding-bottom: .75rem; border-bottom: 2px solid var(--atlas-border); }
-  .book-outline a {
-    display: grid;
-    grid-template-columns: 2.25rem 1fr;
-    align-items: baseline;
-    padding: .85rem .25rem;
-    margin: 0;
-    text-decoration: none;
-    border-bottom: 1px solid var(--atlas-border);
-    color: var(--sl-color-white);
-    font-weight: 600;
-  }
-  .book-outline a:hover, .book-outline span { color: var(--sl-color-text-accent); }
-  .book-outline span { font: .9rem var(--sl-font-mono); }
-  .book-outline a div { margin: 0; overflow-wrap: anywhere; }
-  small { display: block; color: var(--atlas-muted); font-weight: 400; margin-top: .15rem; }
-</style>
+<script>
+ const list=document.querySelector(".book-outline");
+ if(list){
+   const groups=Array.from(list.querySelectorAll<HTMLDetailsElement>(".volume"));
+   const links=Array.from(list.querySelectorAll<HTMLAnchorElement>("a[data-title]"));
+   const toggle=list.querySelector<HTMLButtonElement>("[data-expand]")!;
+   const visible=()=>groups.filter(g=>!g.hidden);
+   const allOpen=()=>visible().every(g=>g.open);
+   function sync(){
+     toggle.hidden=!visible().length;
+     toggle.querySelector("span")!.textContent=allOpen()?"全部收起":"全部展开";
+   }
+   groups.forEach(group=>group.ontoggle=sync);
+   toggle.onclick=()=>{const open=!allOpen();visible().forEach(g=>g.open=open);sync()};
+   list.querySelector("input")?.addEventListener("input",event=>{
+     const term=(event.target as HTMLInputElement).value.trim().toLowerCase();
+     groups.forEach(g=>{
+       const part=g.querySelector("strong")!.textContent!.toLowerCase();
+       g.querySelectorAll("a").forEach(a=>a.hidden=!(part+a.textContent).toLowerCase().includes(term));
+       g.hidden=!g.querySelector("a:not([hidden])");
+       g.open=!g.hidden;
+     });
+     list.querySelector<HTMLElement>("[data-empty]")!.hidden=visible().length>0;
+     sync();
+   });
+   function render(){
+     const completed=new Set(window.InfraProgress?.get().completed||[]);
+     let last="";
+     try{last=localStorage.getItem("atlas-recent")||""}catch{}
+     const recent=links.find(a=>a.pathname===last);
+     const unfinished=links.filter(a=>!completed.has(a.pathname));
+     const count=links.length-unfinished.length;
+     const previous=recent ? links.indexOf(recent) : -1;
+     const next=unfinished.find(a=>links.indexOf(a)>=previous)||unfinished[0]||links[0];
+     document.querySelector("[data-count]")!.textContent="已完成 "+count+" / "+links.length+" 章";
+     document.querySelector("[data-percent]")!.textContent=Math.round(100*count/links.length)+"%";
+     const ticks=document.querySelectorAll(".ticks i");
+     links.forEach((a,i)=>{
+       const done=completed.has(a.pathname);
+       a.classList.toggle("finished",done);
+       a.querySelector(".serial")!.textContent=done?"✓":a.dataset.order!;
+       ticks[i].classList.toggle("done",done);
+     });
+     document.querySelectorAll<HTMLAnchorElement>("[data-start],[data-resume]").forEach(a=>a.href=next.href);
+     document.querySelector("[data-name]")!.textContent=next.dataset.order+" · "+next.dataset.title;
+     if(recent||count){
+       document.querySelector("[data-hint]")!.textContent=unfinished.length?"接着读":"已读完，回顾全书";
+       const label=document.querySelector("[data-start] span");
+       if(label)label.textContent=unfinished.length?"继续阅读":"重新阅读";
+       if(label&&!location.hash)groups.forEach(g=>g.open=g.contains(next));
+     }
+     sync();
+   }
+   window.addEventListener("pageshow",render);
+   window.addEventListener("storage",render);
+   render();
+ }
+</script>

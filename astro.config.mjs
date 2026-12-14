@@ -41,7 +41,8 @@ export default defineConfig({
           lang: "zh-CN",
         },
       },
-      customCss: ["./src/styles/custom.css"],
+      customCss: ["./src/styles/custom.css", "./src/styles/handbook.css"],
+      components: { Header: "./src/components/TopBar.astro", PageTitle: "./src/components/ChapterTitle.astro" },
       favicon: "/favicon.svg",
       social: [
         {

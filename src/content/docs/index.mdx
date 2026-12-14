@@ -1,61 +1,9 @@
 ---
 title: AI Infra 学习手册
-description: 从 Transformer 到 GPU、训练、推理与生产系统的中文 AI Infra 在线手册。
+description: 从 Transformer 到 GPU、分布式训练、推理优化与生产部署。
 template: splash
-hero:
-  tagline: 从入门到工程实践 · 8 篇 40 章，从一次模型调用走到生产部署。
-  actions:
-    - text: 从第一章开始
-      link: lessons/foundations/systems-map/
-      icon: right-arrow
-    - text: 查看全书大纲
-      link: roadmap/
-      variant: minimal
 ---
 
-import { Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
-import ModuleOverview from "../../components/ModuleOverview.astro";
-import LearningPath from "../../components/LearningPath.astro";
-import ReferenceStrip from "../../components/ReferenceStrip.astro";
+import Handbook from "../../components/Handbook.astro";
 
-## 从一个 Token 开始
-
-一张 H100 SXM 每秒能做近千万亿次 BF16 浮点运算。为什么给单个用户生成一个 Token，光读取 7B 模型的权重就可能花掉 4 毫秒？
-
-在[第一章](lessons/foundations/systems-map/)跟着一行 PyTorch 代码走到 GPU，分别估算计算和搬运的耗时，再用批处理实验检验你的判断。
-
-<CardGrid>
-  <Card title="8 篇 40 章" icon="open-book">
-    从 CUDA、Reduce、RoPE 与 Attention，到 ZeRO、MoE、PagedAttention 和生产 Benchmark。
-  </Card>
-  <Card title="源码驱动" icon="github">
-    课程内容对照 vLLM、SGLang、DeepSpeed、Megatron-LM、FlashAttention、Triton 与 NCCL。
-  </Card>
-  <Card title="图与公式" icon="pencil">
-    每章包含原创系统图，关键机制用可计算公式解释，不止停留在名词定义。
-  </Card>
-  <Card title="可验证" icon="approve-check">
-    每节都有练习、自测和完成状态；重点课程配备源码透视与 benchmark 方法。
-  </Card>
-</CardGrid>
-
-<ReferenceStrip />
-
-## 分篇导读
-
-[查看全部 40 章](roadmap/)
-
-<ModuleOverview />
-
-## 建议学习顺序
-
-<LearningPath />
-
-## 继续深入
-
-<CardGrid>
-  <LinkCard title="交互实验" href="labs/" description="计算 Roofline、KV Cache 与训练状态显存。" />
-  <LinkCard title="项目手册" href="projects/" description="把课程知识变成可展示的性能与推理项目。" />
-  <LinkCard title="参考课程" href="references/" description="查看公开课程与本手册的对应关系。" />
-  <LinkCard title="开源项目" href="repositories/" description="按方向查找适合阅读和复现的 GitHub 仓库。" />
-</CardGrid>
+<Handbook />

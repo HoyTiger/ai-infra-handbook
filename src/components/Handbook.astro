@@ -1,0 +1,66 @@
+---
+import { Icon } from "@astrojs/starlight/components";
+import BookOutline from "./BookOutline.astro";
+import LearningPath from "./LearningPath.astro";
+const {outline=false}=Astro.props;
+const base=import.meta.env.BASE_URL.replace(/\/$/,"");
+---
+<div class="handbook not-content" data-outline={String(outline)}>
+  <div class="atlas-cover">
+    <div class="sheet">
+      {!outline && <img class="die" alt="GPU 分层示意图，展示计算单元、高带宽显存和电路板" src={base+"/gpu-atlas.webp"} width="680" height="420" fetchpriority="high"/>}
+      <div class="cover-copy">
+        <div class="edition"><b></b>{outline?"TABLE OF CONTENTS":"AI INFRASTRUCTURE HANDBOOK"}</div>
+        <h1 id="_top">{outline?"全书大纲与学习路线":<>AI Infra <span>学习手册</span></>}</h1>
+        <p>{outline?"从单卡性能分析到多机训练与在线服务，按问题查找章节。":"从 Transformer 到 GPU 集群，深入理解大模型训练、推理优化与工程部署。"}</p>
+        {!outline && <div class="cover-actions">
+          <a class="primary" data-start href={base+"/lessons/foundations/systems-map/"}><Icon name="open-book" size="19" /><span>开始阅读</span></a>
+          <a href={base+"/roadmap/"}>全书大纲 <Icon name="right-arrow" size="18" /></a>
+        </div>}
+      </div>
+    </div>
+  </div>
+  <div class="sheet desk">
+    <BookOutline outline={outline}/>
+    <aside class="study-rail">
+      <section class="study-stats">
+        <h2>学习进度 <span data-percent>0%</span></h2>
+        <div class="ticks" aria-hidden="true">{Array.from({length:40},()=> <i></i>)}</div>
+        <small data-count>已完成 0 / 40 章</small>
+        <a data-resume href={base+"/lessons/foundations/systems-map/"}>
+          <div><small data-hint>建议从这里开始</small><strong data-name>01 · AI Infra 全栈地图</strong></div>
+          <Icon name="right-arrow" size="20" />
+        </a>
+      </section>
+      {outline ? <section class="stages"><h2>四阶段路线</h2><LearningPath detailed /></section> :
+      <section class="quick-lab">
+        <div class="edition"><b></b>LAB 01</div>
+        <h2>KV Cache 显存估算</h2>
+        <p>32 层 · 8 个 KV 头 · 128 维 · BF16</p>
+        <label for="ctx">上下文长度 <output id="tokens">4,096 tokens</output></label>
+        <input id="ctx" type="range" min="1" max="32" value="4" aria-label="上下文长度，每步 1024 个 Token"/>
+        <label for="batch">并发请求 <output id="requests">8</output></label>
+        <input id="batch" type="range" min="1" max="64" value="8"/>
+        <div class="estimate"><output id="gib">4.00 GiB</output><a href={base+"/labs/"}>交互实验 <Icon name="right-arrow" size="16" /></a></div>
+      </section>}
+      <div class="reading-links">
+        {["项目手册","开源项目","参考课程"].map((label,i)=><a href={base+"/"+["projects","repositories","references"][i]+"/"}>{label}<Icon name="right-arrow" size="17"/></a>)}
+      </div>
+    </aside>
+  </div>
+</div>
+<script>
+ const ctx=document.querySelector<HTMLInputElement>("#ctx");
+ const batch=document.querySelector<HTMLInputElement>("#batch");
+ if(ctx&&batch){
+   const calculate=()=>{
+     const tokens=Number(ctx.value)*1024;
+     const bytes=tokens*Number(batch.value)*32*8*128*2*2;
+     document.querySelector("#tokens")!.textContent=tokens.toLocaleString("en-US")+" tokens";
+     document.querySelector("#requests")!.textContent=batch.value;
+     document.querySelector("#gib")!.textContent=(bytes/2**30).toFixed(2)+" GiB";
+   };
+   ctx.oninput=batch.oninput=calculate;
+   calculate();
+ }
+</script>

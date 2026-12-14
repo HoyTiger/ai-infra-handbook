@@ -1,24 +1,9 @@
 ---
 title: 全书大纲与学习路线
-description: AI Infra 从基础、单机性能、分布式训练到推理与生产系统的完整路线。
+description: AI Infra 八篇四十章与四阶段学习路线。
+template: splash
 ---
 
-import BookOutline from "../../components/BookOutline.astro";
-import LearningPath from "../../components/LearningPath.astro";
+import Handbook from "../../components/Handbook.astro";
 
-**《AI Infra 从入门到工程实践》** 共 8 篇 40 章。假设你已经理解 Transformer，先从[一次模型调用](../lessons/foundations/systems-map/)开始，学会算清时间和显存开销，再进入训练、推理与生产部署。
-
-## 全部章节
-
-<BookOutline />
-
-## 四阶段路线
-
-<LearningPath detailed />
-
-## 学习建议
-
-1. 先完成系统直觉与 GPU 执行，能读 profiler 后再进入并行训练。
-2. 分布式部分先算显存与通信账，再看框架配置。
-3. 推理部分从 TTFT、TPOT、KV cache 与调度器开始。
-4. 最后用一个真实模型完成部署、压测、成本分析和复盘。
+<Handbook outline />

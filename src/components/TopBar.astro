@@ -1,0 +1,32 @@
+---
+import { Icon } from "@astrojs/starlight/components";
+import Search from "virtual:starlight/components/Search";
+import ThemeSelect from "virtual:starlight/components/ThemeSelect";
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const slug = Astro.locals.starlightRoute.entry.slug;
+const links = [["","首页"],["roadmap","学习路线"],["labs","交互实验"],["projects","项目手册"],["repositories","开源项目"],["references","参考课程"]];
+---
+<div class="atlas-top">
+  <a class="wordmark" href={base + "/"}>
+    <img src={base + "/favicon.svg"} alt="" width="34" height="34"/>Infra Atlas
+  </a>
+  <nav aria-label="全站导航">
+    {links.map(([path,label])=><a href={base + "/" + (path ? path + "/" : "")} aria-current={(slug === path || (!path && slug === "index")) ? "page" : undefined}>{label}</a>)}
+  </nav>
+  <div class="atlas-utils">
+    <Search />
+    <a aria-label="GitHub 仓库" title="GitHub 仓库" href="https://github.com/HoyTiger/ai-infra-handbook"><Icon name="github" size="21" /></a>
+    <div title="切换配色模式"><ThemeSelect /></div>
+    <button title="站点导航" aria-label="站点导航" aria-expanded="false" class="atlas-menu"><Icon name="bars" size="24" /></button>
+  </div>
+</div>
+<script>
+  const menu = document.querySelector<HTMLButtonElement>(".atlas-menu")!;
+  const toggle = (open:boolean) => {
+    menu.setAttribute("aria-expanded", String(open));
+    document.querySelector(".atlas-top")?.classList.toggle("menu-open",open);
+  };
+  menu.onclick=()=>toggle(menu.getAttribute("aria-expanded")!=="true");
+  document.addEventListener("click",event=>{if(!(event.target as Element).closest(".atlas-top")) toggle(false)});
+  document.addEventListener("keydown",event=>{if(event.key==="Escape")toggle(false)});
+</script>

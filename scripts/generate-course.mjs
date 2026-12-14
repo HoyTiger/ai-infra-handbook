@@ -47,7 +47,6 @@ function richText(value) {
 
 function componentImports() {
   return [
-    'import LessonMeta from "../../../../components/LessonMeta.astro";',
     'import SourceStrip from "../../../../components/SourceStrip.astro";',
     'import LessonFigure from "../../../../components/LessonFigure.astro";',
     'import LearningObjectives from "../../../../components/LearningObjectives.astro";',
@@ -117,16 +116,9 @@ tableOfContents:
 
 ${componentImports()}
 
-<LessonMeta
-  moduleNumber=${yamlString(module.number)}
-  moduleTitle=${yamlString(module.title)}
-  time={${lesson.time}}
-  lessonKey=${yamlString(lessonKey)}
-/>
+${lessonBody(lessonKey, lesson)}
 
 <SourceStrip lessonKey=${yamlString(lessonKey)} />
-
-${lessonBody(lessonKey, lesson)}
 
 ## 知识自测
 

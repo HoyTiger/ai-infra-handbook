@@ -1,0 +1,60 @@
+---
+import { Icon } from "@astrojs/starlight/components";
+import course from "../data/course.json";
+const {entry,hasSidebar} = Astro.locals.starlightRoute;
+const base=import.meta.env.BASE_URL.replace(/\/$/,"");
+const chapters=course.modules.flatMap(part=>part.lessons.map(item=>({part,item,path:"lessons/"+part.id+"/"+item.id})));
+const index=chapters.findIndex(c=>c.path===entry.slug);
+const chapter=chapters[index];
+---
+{chapter ? (
+  <div class="chapter-head" data-key={base+"/"+chapter.path+"/"}>
+    <div class="chapter-tools">
+      <a href={base+"/roadmap/#"+chapter.part.id}>第 {chapter.part.number} 篇 · {chapter.part.title}</a>
+      <div>
+        <button data-font title="切换正文字号" aria-pressed="false" aria-label="放大正文">Aa</button>
+        <button data-focus title="切换专注阅读模式" aria-pressed="false"><Icon name="open-book" size="16" /><span>专注阅读</span></button>
+      </div>
+    </div>
+    <h1 id="_top">{entry.data.title}</h1>
+    <p>{chapter.item.question}</p>
+    <div class="chapter-facts">第 {String(index+1).padStart(2,"0")} 章 / {chapters.length} <i></i> 约 {chapter.item.time} 分钟 <i></i> <span data-status>阅读中</span></div>
+    <div class="reading-track"><div></div></div>
+  </div>
+) : hasSidebar || entry.slug==="404" ? <h1 id="_top">{entry.data.title}</h1> : null}
+<script>
+ const head=document.querySelector<HTMLElement>(".chapter-head");
+ if(head){
+   const root=document.documentElement;
+   const key=head.dataset.key!;
+   const size=head.querySelector<HTMLButtonElement>("[data-font]")!;
+   const mode=head.querySelector<HTMLButtonElement>("[data-focus]")!;
+   const update=()=>{
+     const done=window.InfraProgress?.get().completed.includes(key);
+     head.querySelector("[data-status]")!.textContent=done?"已完成":"阅读中";
+   };
+   try {
+     localStorage.setItem("atlas-recent",key);
+     root.classList.toggle("read-large",localStorage.getItem("atlas-font")==="large");
+   } catch {}
+   size.setAttribute("aria-pressed",String(root.classList.contains("read-large")));
+   size.onclick=()=>{
+     const large=root.classList.toggle("read-large");
+     size.setAttribute("aria-pressed",String(large));
+     try {localStorage.setItem("atlas-font",large?"large":"normal")}catch{}
+   };
+   mode.onclick=()=>{
+     const focus=root.classList.toggle("read-focus");
+     mode.setAttribute("aria-pressed",String(focus));
+     mode.querySelector("span")!.textContent=focus?"退出专注":"专注阅读";
+   };
+   document.addEventListener("keydown",e=>{if(e.key==="Escape" && root.classList.contains("read-focus")) mode.click()});
+   const bar=head.querySelector<HTMLElement>(".reading-track div")!;
+   const position=()=>bar.style.transform="scaleX("+Math.min(1,Math.max(0,scrollY/Math.max(1,root.scrollHeight-innerHeight)))+")";
+   window.addEventListener("scroll",position,{passive:true});
+   window.addEventListener("resize",position);
+   window.addEventListener("infra-progress",update);
+   window.addEventListener("pageshow",()=>{update();position()});
+   update();
+ }
+</script>
